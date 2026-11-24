@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevOps Test Platformasi - 1680 ta Professional Savollar</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Firebase App & Services (v8 compat for reliable browser usage) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <!-- Asosiy uslublar -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+    <!-- Orqa fon gradient effektlari -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <!-- Header / Navigatsiya -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="brand" id="brandBtn">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-server"></i>
+                </div>
+                <div class="brand-info">
+                    <h1 class="brand-title">DevOps<span>Test</span></h1>
+                    <span class="brand-tag">Platformasi</span>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <!-- Resume Indicator (agar faol test bo'lsa) -->
+                <button class="resume-pill hidden" id="headerResumeBtn" title="Tugallanmagan testga qaytish">
+                    <span class="pulse-dot"></span>
+                    <span id="headerResumeText">Faol test davom etmoqda</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+
+                <!-- Tarix tugmasi -->
+                <button class="nav-btn" id="historyNavBtn" title="Testlar tarixi">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>Tarix</span>
+                </button>
+
+                <!-- Qorong'i/Yorug' mavzu tugmasi -->
+                <button class="theme-toggle" id="themeToggleBtn" title="Mavzuni o'zgartirish">
+                    <i class="fa-solid fa-moon moon-icon"></i>
+                    <i class="fa-solid fa-sun sun-icon"></i>
+                </button>
+
+                <!-- Foydalanuvchi profili yoki Kirish/Ro'yxatdan o'tish -->
+                <div class="auth-wrapper" id="authWrapper">
+                    <button class="btn btn-primary btn-sm" id="openAuthModalBtn">
+                        <i class="fa-solid fa-user"></i>
+                        <span>Kirish / Ro'yxatdan o'tish</span>
+                    </button>
+                    <button class="btn-google-login" id="googleLoginBtn" title="Google orqali kirish">
+                        <svg class="google-icon" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                        </svg>
+                        <span>Google</span>
+                    </button>
+
+                    <div class="user-menu hidden" id="userMenu">
+                        <img class="user-avatar" id="userAvatar" src="" alt="Foydalanuvchi">
+                        <div class="user-details">
+                            <span class="user-name" id="userName">DevOps Muhandisi</span>
+                            <span class="user-email" id="userEmail">+998 90 123 45 67</span>
+                        </div>
+                        <button class="logout-btn" id="logoutBtn" title="Chiqish">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Asosiy Kontent -->
+    <main class="main-content">
+        <!-- 1. BOSH SAHIFA / BO'LIMLAR GRIDI (Home View) -->
+        <section class="view-section active" id="homeView">
+            <div class="hero-banner">
+                <div class="hero-badge">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    <span>Professional DevOps Baholash Tizimi</span>
+                </div>
+                <h2 class="hero-title">DevOps Ko'nikmalaringizni <span>Sinovdan O'tkazing</span></h2>
+                <p class="hero-desc">12 ta yo'nalish bo'yicha har birida 140 tadan (jami 1680 ta) chuqurlashtirilgan savollar. Har bir testda 20 ta yangi savol chiqadi va hech biri takrorlanmaydi.</p>
+
+                <!-- Foydalanuvchi statistikasi paneli -->
+                <div class="stats-strip" id="statsStrip">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-blue"><i class="fa-solid fa-list-check"></i></div>
+                        <div class="stat-text">
+                            <h4 id="statTotalTests">0</h4>
+                            <p>Yechilgan testlar</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon icon-green"><i class="fa-solid fa-circle-check"></i></div>
+                        <div class="stat-text">
+                            <h4 id="statPassed">0</h4>
+                            <p>Muvaffaqiyatli</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon icon-purple"><i class="fa-solid fa-chart-line"></i></div>
+                        <div class="stat-text">
+                            <h4 id="statAvgScore">0%</h4>
+                            <p>O'rtacha natija</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon icon-amber"><i class="fa-solid fa-layer-group"></i></div>
+                        <div class="stat-text">
+                            <h4 id="statCategoriesUsed">0 / 12</h4>
+                            <p>Qamrab olingan bo'limlar</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Unfinished Test Banner (Agar chala test bo'lsa) -->
+                <div class="active-test-banner hidden" id="unfinishedTestBanner">
+                    <div class="banner-content">
+                        <i class="fa-solid fa-triangle-exclamation banner-icon"></i>
+                        <div>
+                            <h4>Sizda tugallanmagan test mavjud!</h4>
+                            <p id="unfinishedTestDetails">Bo'lim: Linux | Qolgan vaqt: 14:20 | Yechilgan: 8/20</p>
+                        </div>
+                    </div>
+                    <div class="banner-buttons">
+                        <button class="btn btn-primary btn-sm" id="resumeUnfinishedBtn">
+                            <i class="fa-solid fa-play"></i> Davom ettirish
+                        </button>
+                        <button class="btn btn-outline btn-sm" id="cancelUnfinishedBtn">
+                            <i class="fa-solid fa-trash"></i> Bekor qilish
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bo'limlar sarlavhasi -->
+            <div class="section-header">
+                <div>
+                    <h3 class="section-title">Yo'nalishni Tanlang (12 ta bo'lim)</h3>
+                    <p class="section-subtitle">Har bir bo'limda 140 ta noyob savol va to'liq 20 talik aylanma tizimi</p>
+                </div>
+            </div>
+
+            <!-- Bo'limlar kartalari to'ri (Grid) -->
+            <div class="categories-grid" id="categoriesGrid">
+                <!-- JavaScript orqali 12 ta karta dinamik yaratiladi -->
+            </div>
+        </section>
+
+        <!-- 2. TEST JONLI EKRANI (Active Test View) -->
+        <section class="view-section hidden" id="testView">
+            <div class="test-container">
+                <!-- Yuqori test paneli -->
+                <div class="test-topbar">
+                    <div class="test-meta">
+                        <div class="category-pill" id="testCategoryBadge">
+                            <i class="fa-brands fa-linux"></i>
+                            <span id="testCategoryName">Linux</span>
+                        </div>
+                        <div class="anti-cheat-pill" id="antiCheatStatus">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <span>Oyna nazorati: </span>
+                            <strong id="violationCountBadge">0 / 2</strong>
+                        </div>
+                    </div>
+
+                    <!-- Taymer -->
+                    <div class="timer-box" id="testTimerBox">
+                        <i class="fa-solid fa-hourglass-half timer-icon"></i>
+                        <span class="timer-display" id="testTimer">20:00</span>
+                    </div>
+
+                    <!-- Testni yakunlash -->
+                    <button class="btn btn-danger btn-sm" id="finishTestEarlyBtn">
+                        <i class="fa-solid fa-flag-checkered"></i>
+                        <span>Yakunlash</span>
+                    </button>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="test-progress-container">
+                    <div class="progress-info">
+                        <span>Savol <strong id="currentQuestionNum">1</strong> / 20</span>
+                        <span>Javob berildi: <strong id="answeredCount">0</strong> / 20</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-bar-fill" id="progressBarFill" style="width: 5%;"></div>
+                    </div>
+                </div>
+
+                <!-- Savollar navigatsiya kartochkalari (1-20 dots) -->
+                <div class="question-navigator" id="questionNavigator">
+                    <!-- 20 ta savol raqami generatsiya qilinadi -->
+                </div>
+
+                <!-- Savol Kartochkasi -->
+                <div class="question-card" id="questionCard">
+                    <div class="question-header">
+                        <span class="question-badge" id="questionBadge">SAVOL #1</span>
+                        <span class="question-cycle-badge" id="questionCycleBadge">Aylanma: 140 tadan saralangan</span>
+                    </div>
+
+                    <h3 class="question-text" id="questionText">
+                        Savol yuklanmoqda...
+                    </h3>
+
+                    <!-- Variantlar ro'yxati -->
+                    <div class="options-list" id="optionsList">
+                        <!-- 4 ta variant kartochkasi -->
+                    </div>
+                </div>
+
+                <!-- Pastki boshqaruv tugmalari -->
+                <div class="test-navigation-footer">
+                    <button class="btn btn-secondary" id="prevQuestionBtn" disabled>
+                        <i class="fa-solid fa-arrow-left"></i> Oldingi
+                    </button>
+                    <div class="nav-middle-info">
+                        <span id="navHelperText">Variantlardan birini tanlang</span>
+                    </div>
+                    <button class="btn btn-primary" id="nextQuestionBtn">
+                        Keyingi <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                    <button class="btn btn-success hidden" id="submitTestBtn">
+                        <i class="fa-solid fa-check-circle"></i> Testni topshirish
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. NATIJA EKRANI (Result View) -->
+        <section class="view-section hidden" id="resultView">
+            <div class="result-container">
+                <div class="result-card" id="resultCard">
+                    <div class="result-status-badge" id="resultStatusBadge">
+                        <i class="fa-solid fa-trophy"></i>
+                        <span id="resultStatusText">Muvaffaqiyatli topshirildi!</span>
+                    </div>
+
+                    <h2 class="result-title" id="resultCategoryTitle">Linux Bo'limi Natijasi</h2>
+                    <p class="result-subtitle" id="resultMessage">Ajoyib natija! Siz DevOps standartlari bo'yicha yuqori bilimga egasiz.</p>
+
+                    <!-- Foiz doirasi -->
+                    <div class="score-circle-wrapper">
+                        <div class="score-circle" id="scoreCircle">
+                            <span class="score-percentage" id="scorePercentage">85%</span>
+                            <span class="score-label">To'plangan ball</span>
+                        </div>
+                    </div>
+
+                    <!-- Statistik ko'rsatkichlar -->
+                    <div class="result-stats-grid">
+                        <div class="rstat-item">
+                            <span class="rstat-label">To'g'ri javoblar</span>
+                            <h4 class="rstat-value text-green" id="rstatCorrect">17 / 20</h4>
+                        </div>
+                        <div class="rstat-item">
+                            <span class="rstat-label">Noto'g'ri javoblar</span>
+                            <h4 class="rstat-value text-red" id="rstatWrong">3 / 20</h4>
+                        </div>
+                        <div class="rstat-item">
+                            <span class="rstat-label">Ketgan vaqt</span>
+                            <h4 class="rstat-value text-blue" id="rstatTime">12 daq 45 son</h4>
+                        </div>
+                        <div class="rstat-item">
+                            <span class="rstat-label">Qoidabuzarlik</span>
+                            <h4 class="rstat-value" id="rstatViolations">0 ta</h4>
+                        </div>
+                    </div>
+
+                    <!-- Tugmalar -->
+                    <div class="result-actions">
+                        <button class="btn btn-outline" id="reviewMistakesBtn">
+                            <i class="fa-solid fa-magnifying-glass"></i> Savollarni tahlil qilish
+                        </button>
+                        <button class="btn btn-primary" id="retestCategoryBtn">
+                            <i class="fa-solid fa-rotate"></i> 20 ta Yangi Savol bilan Qayta Boshlash
+                        </button>
+                        <button class="btn btn-secondary" id="returnHomeBtn">
+                            <i class="fa-solid fa-house"></i> Bosh sahifa
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ======================================================== -->
+    <!-- MODAL VA POPUPLAR -->
+    <!-- ======================================================== -->
+
+    <!-- 1. QOIDALAR VA TESTNI BOSHLASH MODALI -->
+    <div class="modal-overlay hidden" id="rulesModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <div class="modal-title-wrap">
+                    <div class="category-icon-box" id="ruleCategoryIcon">
+                        <i class="fa-brands fa-linux"></i>
+                    </div>
+                    <div>
+                        <h3 id="ruleModalCategoryTitle">Linux bo'yicha Test</h3>
+                        <p class="modal-sub">Sinovdan oldin qoidalar bilan tanishib chiqing</p>
+                    </div>
+                </div>
+                <button class="modal-close-btn" id="closeRulesModalBtn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="rules-summary-grid">
+                    <div class="rsum-card">
+                        <i class="fa-solid fa-circle-question"></i>
+                        <h4>20 ta Savol</h4>
+                        <p>140 tadan saralangan yangi savollar</p>
+                    </div>
+                    <div class="rsum-card">
+                        <i class="fa-solid fa-clock"></i>
+                        <h4>20 Daqiqa</h4>
+                        <p>Har bir savolga 1 daqiqadan vaqt</p>
+                    </div>
+                    <div class="rsum-card">
+                        <i class="fa-solid fa-bullseye"></i>
+                        <h4>70% O'tish bali</h4>
+                        <p>Kamida 14 ta to'g'ri javob</p>
+                    </div>
+                </div>
+
+                <div class="anti-cheat-alert-box">
+                    <div class="ac-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="ac-text">
+                        <h4>QAT'IY ANTI-CHEAT (OYNA ALMASHTIRISH) QOIDASI:</h4>
+                        <ul>
+                            <li>Test boshlangach, <strong>boshqa tab, oyna yoki dasturga o'tish (Alt+Tab) taqiqlanadi</strong>.</li>
+                            <li><strong>1-marta</strong> boshqa oynaga o'tsangiz — ekranda qat'iy ogohlantirish paydo bo'ladi.</li>
+                            <li><strong>2-marta</strong> boshqa oynaga o'tsangiz — test <strong>darhol to'xtatilib, "YIQILDI"</strong> hisoblanadi!</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="rules-cycle-note" id="rulesCycleNote">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                    <span>Siz ushbu bo'limdan avval <strong>0 ta</strong> savol yechgansiz. Ushbu testda sizga <strong>mutlaqo yangi 20 ta</strong> savol beriladi.</span>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelRulesBtn">Bekor qilish</button>
+                <button class="btn btn-primary" id="confirmStartTestBtn">
+                    <i class="fa-solid fa-play"></i> Qoidaga roziman, Testni boshlash
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 1-OGOHLANTIRISH MODALI (Tab almashtirilganda) -->
+    <div class="modal-overlay hidden" id="warningModal">
+        <div class="modal-dialog warning-dialog">
+            <div class="warning-animation-wrap">
+                <i class="fa-solid fa-triangle-exclamation warning-icon-anim"></i>
+            </div>
+            <h3 class="warning-title">DIQQAT! TEST OYNASIDAN CHIQDINGIZ!</h3>
+            <div class="warning-badge-count">1-OGOHLANTIRISH (MAKSIMAL 2 TA)</div>
+            <p class="warning-desc">
+                Siz test paytida boshqa oynaga yoki tabga o'tdingiz. Bu qoidalarga ziddir.
+                <br><br>
+                <strong class="text-danger">Agar yana 1 marta oynadan chiqsangiz, testingiz avtomatik tarzda to'xtatilib, "YIQILDI" deb baholanadi!</strong>
+            </p>
+            <div class="modal-footer text-center">
+                <button class="btn btn-danger btn-lg w-100" id="ackWarningBtn">
+                    <i class="fa-solid fa-check"></i> Tushundim, Testga qaytish
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. TEST BEKOR QILINDI (2-OGOHLANTIRISH - DISKVALIFIKATSIYA) -->
+    <div class="modal-overlay hidden" id="disqualifiedModal">
+        <div class="modal-dialog danger-dialog">
+            <div class="danger-icon-wrap">
+                <i class="fa-solid fa-ban danger-icon-anim"></i>
+            </div>
+            <h3 class="danger-title">TEST BEKOR QILINDI (YIQILDI)</h3>
+            <p class="danger-desc">
+                Siz <strong>2-marta</strong> test oynasidan chiqib qoidalarni buzdingiz. Tizim qoidabuzarlikni qayd etdi va test avtomatik yakunlandi.
+            </p>
+            <div class="modal-footer text-center">
+                <button class="btn btn-danger btn-lg w-100" id="disqualifiedResultBtn">
+                    <i class="fa-solid fa-arrow-right"></i> Natijani ko'rish
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. BATAFSIL TAHLIL MODALI (Review Mistakes) -->
+    <div class="modal-overlay hidden" id="reviewModal">
+        <div class="modal-dialog review-dialog">
+            <div class="modal-header">
+                <div>
+                    <h3 id="reviewModalTitle">Test Tahlili va To'g'ri Javoblar</h3>
+                    <p class="modal-sub" id="reviewModalSub">Qaysi savolga qanday javob berganingizni ko'rib chiqing</p>
+                </div>
+                <button class="modal-close-btn" id="closeReviewModalBtn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="modal-body review-body" id="reviewItemsContainer">
+                <!-- Savollar ro'yxati -->
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="closeReviewFooterBtn">Yopish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. TESTLAR TARIXI MODALI (History View) -->
+    <div class="modal-overlay hidden" id="historyModal">
+        <div class="modal-dialog history-dialog">
+            <div class="modal-header">
+                <div class="history-title-wrap">
+                    <div class="history-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                    <div>
+                        <h3>Testlar Tarixi</h3>
+                        <p class="modal-sub">Siz topshirgan barcha testlar natijalari</p>
+                    </div>
+                </div>
+                <button class="modal-close-btn" id="closeHistoryModalBtn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="modal-body history-body">
+                <div class="history-filter-bar">
+                    <div class="history-stats-pill" id="historyTotalCount">Jami testlar: 0 ta</div>
+                    <select class="history-filter-select" id="historyCategoryFilter">
+                        <option value="all">Barcha bo'limlar</option>
+                        <option value="linux">Linux</option>
+                        <option value="tarmoq">Tarmoq</option>
+                        <option value="bash">Bash scripting</option>
+                        <option value="git">Git/GitHub/GitLab</option>
+                        <option value="python">Python</option>
+                        <option value="docker">Docker</option>
+                        <option value="cicd">CI/CD</option>
+                        <option value="terraform">Terraform</option>
+                        <option value="ansible">Ansible</option>
+                        <option value="monitoring">Monitoring</option>
+                        <option value="cloud">Cloud</option>
+                        <option value="kubernetes">Kubernetes</option>
+                    </select>
+                </div>
+
+                <div class="history-list" id="historyListContainer">
+                    <!-- Tarix elementlari -->
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="closeHistoryFooterBtn">Yopish</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. KIRISH VA RO'YXATDAN O'TISH MODALI (ACCOUNT AUTH MODAL) -->
+    <div class="modal-overlay hidden" id="authModal">
+        <div class="modal-dialog auth-dialog" style="max-width: 440px;">
+            <div class="modal-header" style="padding: 16px 20px;">
+                <div class="auth-modal-header-info">
+                    <h3 id="authModalHeaderTitle">DevOps Hisobi</h3>
+                    <p class="modal-sub">Test yechish uchun hisobingizga kiring yoki yangi akkaunt yarating</p>
+                </div>
+                <button class="modal-close-btn" id="closeAuthModalBtn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Tablar: Kirish / Ro'yxatdan o'tish -->
+            <div class="auth-tab-bar">
+                <button class="auth-tab-btn active" id="tabLoginBtn">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Kirish
+                </button>
+                <button class="auth-tab-btn" id="tabRegisterBtn">
+                    <i class="fa-solid fa-user-plus"></i> Ro'yxatdan o'tish
+                </button>
+            </div>
+
+            <div class="modal-body auth-modal-body" style="padding: 20px 24px;">
+                <!-- 1. KIRISH FORMASI -->
+                <form id="loginForm" class="auth-form" onsubmit="return false;">
+                    <div class="auth-alert hidden" id="loginAlert"></div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="loginPhone">Telefon raqamingiz</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-phone input-icon"></i>
+                            <input type="tel" id="loginPhone" class="form-input" placeholder="+998 90 123 45 67" required autocomplete="tel">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="loginPassword">Parol</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-lock input-icon"></i>
+                            <input type="password" id="loginPassword" class="form-input" placeholder="Parolingizni kiriting" required autocomplete="current-password">
+                            <button type="button" class="password-toggle-btn" id="toggleLoginPasswordBtn" title="Parolni ko'rsatish/yashirish">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 btn-auth-submit" id="submitLoginBtn">
+                        <i class="fa-solid fa-right-to-bracket"></i> Tizimga kirish
+                    </button>
+
+                    <div class="auth-divider">
+                        <span>yoki</span>
+                    </div>
+
+                    <button type="button" class="btn-google-login w-100 btn-google-modal" id="loginGoogleBtn">
+                        <svg class="google-icon" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                        </svg>
+                        <span>Google bilan davom etish</span>
+                    </button>
+
+                    <p class="auth-switch-text">
+                        Akkauntingiz yo'qmi? <a href="#" id="switchToRegisterLink">Ro'yxatdan o'tish</a>
+                    </p>
+                </form>
+
+                <!-- 2. RO'YXATDAN O'TISH FORMASI -->
+                <form id="registerForm" class="auth-form hidden" onsubmit="return false;">
+                    <div class="auth-alert hidden" id="regAlert"></div>
+
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label class="form-label" for="regFirstName">Ism</label>
+                            <div class="input-with-icon">
+                                <i class="fa-solid fa-user input-icon"></i>
+                                <input type="text" id="regFirstName" class="form-input" placeholder="Ali" required autocomplete="given-name">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="regLastName">Familiya</label>
+                            <div class="input-with-icon">
+                                <i class="fa-solid fa-user-tag input-icon"></i>
+                                <input type="text" id="regLastName" class="form-input" placeholder="Valiyev" required autocomplete="family-name">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="regPhone">Telefon raqam</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-phone input-icon"></i>
+                            <input type="tel" id="regPhone" class="form-input" placeholder="+998 90 123 45 67" required autocomplete="tel">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="regPassword">Parol o'ylab toping</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-lock input-icon"></i>
+                            <input type="password" id="regPassword" class="form-input" placeholder="Kamida 4 ta belgi" required autocomplete="new-password">
+                            <button type="button" class="password-toggle-btn" id="toggleRegPasswordBtn" title="Parolni ko'rsatish/yashirish">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="regPasswordConfirm">Parolni tasdiqlang</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-shield-check input-icon"></i>
+                            <input type="password" id="regPasswordConfirm" class="form-input" placeholder="Parolni qayta tering" required autocomplete="new-password">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 btn-auth-submit" id="submitRegisterBtn">
+                        <i class="fa-solid fa-user-check"></i> Akkaunt yaratish
+                    </button>
+
+                    <div class="auth-divider">
+                        <span>yoki</span>
+                    </div>
+
+                    <button type="button" class="btn-google-login w-100 btn-google-modal" id="regGoogleBtn">
+                        <svg class="google-icon" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                        </svg>
+                        <span>Google bilan davom etish</span>
+                    </button>
+
+                    <p class="auth-switch-text">
+                        Allaqachon akkauntingiz bormi? <a href="#" id="switchToLoginLink">Tizimga kirish</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. TESTNI TOPSHIRISH TASDIG'I MODALI -->
+    <div class="modal-overlay hidden" id="confirmSubmitModal">
+        <div class="modal-dialog" style="max-width: 480px; text-align: center; padding: 32px 24px;">
+            <div style="font-size: 42px; color: var(--accent-blue); margin-bottom: 14px;">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <h3 style="font-size: 20px; font-weight: 800; margin-bottom: 8px;" id="confirmModalTitle">Testni topshirish</h3>
+            <p id="confirmSubmitText" style="font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 24px;">
+                Testingizni yakunlashni tasdiqlaysizmi?
+            </p>
+            <div style="display: flex; gap: 12px; justify-content: center;">
+                <button class="btn btn-secondary" id="cancelConfirmSubmitBtn">
+                    <i class="fa-solid fa-arrow-left"></i> Testga qaytish
+                </button>
+                <button class="btn btn-primary" id="acceptConfirmSubmitBtn">
+                    <i class="fa-solid fa-check"></i> Ha, topshirish
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 12 ta Bo'lim Savollari Skriptlari (Har birida aynan 140 ta savol) -->
+    <script src="data/linux.js"></script>
+    <script src="data/tarmoq.js"></script>
+    <script src="data/bash.js"></script>
+    <script src="data/git.js"></script>
+    <script src="data/python.js"></script>
+    <script src="data/docker.js"></script>
+    <script src="data/cicd.js"></script>
+    <script src="data/terraform.js"></script>
+    <script src="data/ansible.js"></script>
+    <script src="data/monitoring.js"></script>
+    <script src="data/cloud.js"></script>
+    <script src="data/kubernetes.js"></script>
+
+    <!-- Firebase va Dastur Mantig'i -->
+    <script src="firebase-config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
