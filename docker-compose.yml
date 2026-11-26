@@ -1,23 +1,34 @@
-services:
-  web:
-    build: .
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:8002:80"
-
-  db:
-    image: postgres:15-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    volumes:
-      - db_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 5s
-      retries: 5
-
-volumes:
-  db_data:
+services: 
+  web: 
+    build: . 
+    restart: unless-stopped 
+    ports: 
+      - "127.0.0.1:8002:80" 
+    depends_on: 
+      - backend 
+  backend: 
+    build: ./backend 
+    restart: unless-stopped 
+    environment: 
+      POSTGRES_USER: ${POSTGRES_USER} 
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD} 
+      POSTGRES_DB: ${POSTGRES_DB} 
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID} 
+    depends_on: 
+      db: 
+        condition: service_healthy 
+  db: 
+    image: postgres:15-alpine 
+    restart: unless-stopped 
+    environment: 
+      POSTGRES_USER: ${POSTGRES_USER} 
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD} 
+      POSTGRES_DB: ${POSTGRES_DB} 
+    volumes: 
+      - db_data:/var/lib/postgresql/data 
+    healthcheck: 
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"] 
+      interval: 5s 
+      retries: 5 
+volumes: 
+  db_data: 
