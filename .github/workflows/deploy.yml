@@ -1,45 +1,71 @@
-name: Deploy
+
+name: Deploy to Rabola Server
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    name: Build and Deploy
     runs-on: ubuntu-latest
+
     steps:
-      - name: SSH sozlash
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Add server to known hosts
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "${{ secrets.SERVER_HOST }}" >> ~/.ssh/known_hosts
+          chmod 700 ~/.ssh
+          ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
 
-      - name: Telegram sozlamalarini serverga uzatish
+      - name: Deploy to server
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_BOT_USERNAME: ${{ secrets.TELEGRAM_BOT_USERNAME }}
-          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
         run: |
-          test -n "$TELEGRAM_BOT_TOKEN"
-          test -n "$TELEGRAM_BOT_USERNAME"
-          test -n "$TELEGRAM_WEBHOOK_SECRET"
-          {
-            printf 'TELEGRAM_BOT_TOKEN=%s\n' "$TELEGRAM_BOT_TOKEN"
-            printf 'TELEGRAM_BOT_USERNAME=%s\n' "$TELEGRAM_BOT_USERNAME"
-            printf 'TELEGRAM_WEBHOOK_SECRET=%s\n' "$TELEGRAM_WEBHOOK_SECRET"
-          } | ssh "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
-            'cd ~/DevOps && umask 077 && while IFS="=" read -r key value; do if grep -q "^${key}=" .env; then sed -i "s|^${key}=.*|${key}=${value}|" .env; else printf "%s=%s\n" "$key" "$value" >> .env; fi; done && chmod 600 .env'
+          ssh -o BatchMode=yes \
+            "$SERVER_USER@$SERVER_HOST" '
+              set -e
 
-      - name: Serverda deploy
-        run: |
-          ssh "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
-            'cd ~/DevOps && git pull && sudo docker compose up -d --build && sudo docker compose ps'
+              cd /home/sanjar/wd
 
-      - name: Sayt ishlayaptimi tekshirish
+              echo "Pulling latest code..."
+              git pull --ff-only origin main
+
+              echo "Checking Docker Compose..."
+              test -f compose.yaml || test -f docker-compose.yml
+
+              echo "Validating configuration..."
+              sudo docker compose config --quiet
+
+              echo "Building containers..."
+              sudo docker compose up -d --build --remove-orphans
+
+              echo "Container status:"
+              sudo docker compose ps
+            '
+
+      - name: Health Check
         env:
           HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
         run: |
-          sleep 10
-          curl -fsS "${HEALTHCHECK_URL:-https://devops-test.16.176.169.89.sslip.io}/api/health"
+          sleep 15
+
+          curl --retry 3 \
+            --retry-delay 5 \
+            --retry-connrefused \
+            -fsS "${HEALTHCHECK_URL}/api/health"
+
+          echo "Deployment successful!"
