@@ -12,10 +12,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Canvas Confetti CDN -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <!-- Firebase App & Services (v8 compat for reliable browser usage) -->
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
     <!-- Asosiy uslublar -->
     <link rel="stylesheet" href="style.css">
 </head>
@@ -60,20 +56,10 @@
 
                 <!-- Foydalanuvchi profili yoki Kirish/Ro'yxatdan o'tish -->
                 <div class="auth-wrapper" id="authWrapper">
-                    <button class="btn btn-primary btn-sm" id="openAuthModalBtn">
+                    <button class="btn btn-primary btn-sm" id="telegramAuthBtn">
                         <i class="fa-solid fa-user"></i>
-                        <span>Kirish / Ro'yxatdan o'tish</span>
+                        <span>Telegram orqali kirish</span>
                     </button>
-                    <button class="btn-google-login" id="googleLoginBtn" title="Google orqali kirish">
-                        <svg class="google-icon" viewBox="0 0 24 24">
-                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                        </svg>
-                        <span>Google</span>
-                    </button>
-
                     <div class="user-menu hidden" id="userMenu">
                         <img class="user-avatar" id="userAvatar" src="" alt="Foydalanuvchi">
                         <div class="user-details">
@@ -476,144 +462,27 @@
         </div>
     </div>
 
-    <!-- 6. KIRISH VA RO'YXATDAN O'TISH MODALI (ACCOUNT AUTH MODAL) -->
+    <!-- 6. TELEGRAM AUTH -->
     <div class="modal-overlay hidden" id="authModal">
         <div class="modal-dialog auth-dialog" style="max-width: 440px;">
             <div class="modal-header" style="padding: 16px 20px;">
                 <div class="auth-modal-header-info">
-                    <h3 id="authModalHeaderTitle">DevOps Hisobi</h3>
-                    <p class="modal-sub">Test yechish uchun hisobingizga kiring yoki yangi akkaunt yarating</p>
+                    <h3>Telegram orqali kirish</h3>
+                    <p class="modal-sub">Davom etish uchun Telegram hisobingizni tasdiqlang</p>
                 </div>
                 <button class="modal-close-btn" id="closeAuthModalBtn"><i class="fa-solid fa-xmark"></i></button>
             </div>
-
-            <!-- Tablar: Kirish / Ro'yxatdan o'tish -->
-            <div class="auth-tab-bar">
-                <button class="auth-tab-btn active" id="tabLoginBtn">
-                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Kirish
-                </button>
-                <button class="auth-tab-btn" id="tabRegisterBtn">
-                    <i class="fa-solid fa-user-plus"></i> Ro'yxatdan o'tish
-                </button>
-            </div>
-
             <div class="modal-body auth-modal-body" style="padding: 20px 24px;">
-                <!-- 1. KIRISH FORMASI -->
-                <form id="loginForm" class="auth-form" onsubmit="return false;">
-                    <div class="auth-alert hidden" id="loginAlert"></div>
-
-                    <div class="form-group">
-                        <label class="form-label" for="loginPhone">Telefon raqamingiz</label>
-                        <div class="input-with-icon">
-                            <i class="fa-solid fa-phone input-icon"></i>
-                            <input type="tel" id="loginPhone" class="form-input" placeholder="+998 90 123 45 67" required autocomplete="tel">
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label" for="loginPassword">Parol</label>
-                        <div class="input-with-icon">
-                            <i class="fa-solid fa-lock input-icon"></i>
-                            <input type="password" id="loginPassword" class="form-input" placeholder="Parolingizni kiriting" required autocomplete="current-password">
-                            <button type="button" class="password-toggle-btn" id="toggleLoginPasswordBtn" title="Parolni ko'rsatish/yashirish">
-                                <i class="fa-regular fa-eye"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100 btn-auth-submit" id="submitLoginBtn">
-                        <i class="fa-solid fa-right-to-bracket"></i> Tizimga kirish
-                    </button>
-
-                    <div class="auth-divider">
-                        <span>yoki</span>
-                    </div>
-
-                    <button type="button" class="btn-google-login w-100 btn-google-modal" id="loginGoogleBtn">
-                        <svg class="google-icon" viewBox="0 0 24 24">
-                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                        </svg>
-                        <span>Google bilan davom etish</span>
-                    </button>
-
-                    <p class="auth-switch-text">
-                        Akkauntingiz yo'qmi? <a href="#" id="switchToRegisterLink">Ro'yxatdan o'tish</a>
-                    </p>
-                </form>
-
-                <!-- 2. RO'YXATDAN O'TISH FORMASI -->
-                <form id="registerForm" class="auth-form hidden" onsubmit="return false;">
-                    <div class="auth-alert hidden" id="regAlert"></div>
-
-                    <div class="form-row-2">
-                        <div class="form-group">
-                            <label class="form-label" for="regFirstName">Ism</label>
-                            <div class="input-with-icon">
-                                <i class="fa-solid fa-user input-icon"></i>
-                                <input type="text" id="regFirstName" class="form-input" placeholder="Ali" required autocomplete="given-name">
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="regLastName">Familiya</label>
-                            <div class="input-with-icon">
-                                <i class="fa-solid fa-user-tag input-icon"></i>
-                                <input type="text" id="regLastName" class="form-input" placeholder="Valiyev" required autocomplete="family-name">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label" for="regPhone">Telefon raqam</label>
-                        <div class="input-with-icon">
-                            <i class="fa-solid fa-phone input-icon"></i>
-                            <input type="tel" id="regPhone" class="form-input" placeholder="+998 90 123 45 67" required autocomplete="tel">
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label" for="regPassword">Parol o'ylab toping</label>
-                        <div class="input-with-icon">
-                            <i class="fa-solid fa-lock input-icon"></i>
-                            <input type="password" id="regPassword" class="form-input" placeholder="Kamida 4 ta belgi" required autocomplete="new-password">
-                            <button type="button" class="password-toggle-btn" id="toggleRegPasswordBtn" title="Parolni ko'rsatish/yashirish">
-                                <i class="fa-regular fa-eye"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="form-label" for="regPasswordConfirm">Parolni tasdiqlang</label>
-                        <div class="input-with-icon">
-                            <i class="fa-solid fa-shield-check input-icon"></i>
-                            <input type="password" id="regPasswordConfirm" class="form-input" placeholder="Parolni qayta tering" required autocomplete="new-password">
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100 btn-auth-submit" id="submitRegisterBtn">
-                        <i class="fa-solid fa-user-check"></i> Akkaunt yaratish
-                    </button>
-
-                    <div class="auth-divider">
-                        <span>yoki</span>
-                    </div>
-
-                    <button type="button" class="btn-google-login w-100 btn-google-modal" id="regGoogleBtn">
-                        <svg class="google-icon" viewBox="0 0 24 24">
-                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                        </svg>
-                        <span>Google bilan davom etish</span>
-                    </button>
-
-                    <p class="auth-switch-text">
-                        Allaqachon akkauntingiz bormi? <a href="#" id="switchToLoginLink">Tizimga kirish</a>
-                    </p>
-                </form>
+                <div class="auth-alert hidden" id="telegramAuthAlert" role="status" aria-live="polite"></div>
+                <div class="form-group">
+                    <label class="form-label" for="telegramName">Ismingiz</label>
+                    <div class="input-with-icon"><i class="fa-solid fa-user input-icon"></i><input type="text" id="telegramName" class="form-input" placeholder="Ism familiya" maxlength="120" autocomplete="name"></div>
+                </div>
+                <button type="button" class="btn btn-primary w-100 btn-auth-submit" id="telegramRegisterBtn"><i class="fa-brands fa-telegram"></i> Bot orqali tasdiqlash</button>
+                <a class="btn btn-secondary w-100 hidden" id="telegramBotLink" target="_blank" rel="noopener noreferrer">Telegram botni ochish</a>
+                <div class="auth-divider"><span>yoki</span></div>
+                <div id="telegramLoginWidget" class="telegram-login-widget"></div>
+                <p class="auth-switch-text" id="telegramAuthStatus">Ro‘yxatdan o‘tish uchun botda Start tugmasini bosing.</p>
             </div>
         </div>
     </div>

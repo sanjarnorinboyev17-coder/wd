@@ -162,7 +162,7 @@
         historyNavBtn: document.getElementById('historyNavBtn'),
         headerResumeBtn: document.getElementById('headerResumeBtn'),
         headerResumeText: document.getElementById('headerResumeText'),
-        googleLoginBtn: document.getElementById('googleLoginBtn'),
+        telegramAuthBtn: document.getElementById('telegramAuthBtn'),
         userMenu: document.getElementById('userMenu'),
         userAvatar: document.getElementById('userAvatar'),
         userName: document.getElementById('userName'),
@@ -249,8 +249,13 @@
         closeHistoryModalBtn: document.getElementById('closeHistoryModalBtn'),
         closeHistoryFooterBtn: document.getElementById('closeHistoryFooterBtn'),
 
-        authRequiredModal: document.getElementById('authRequiredModal'),
-        modalGoogleLoginBtn: document.getElementById('modalGoogleLoginBtn'),
+        authModal: document.getElementById('authModal'),
+        telegramRegisterBtn: document.getElementById('telegramRegisterBtn'),
+        telegramName: document.getElementById('telegramName'),
+        telegramAuthAlert: document.getElementById('telegramAuthAlert'),
+        telegramAuthStatus: document.getElementById('telegramAuthStatus'),
+        telegramLoginWidget: document.getElementById('telegramLoginWidget'),
+        telegramBotLink: document.getElementById('telegramBotLink'),
         closeAuthModalBtn: document.getElementById('closeAuthModalBtn'),
 
         // Test topshirish tasdiq modali
@@ -307,7 +312,7 @@
 
         if (user) {
             // Profil elementlarini yangilash
-            DOM.googleLoginBtn.classList.add('hidden');
+            DOM.telegramAuthBtn.classList.add('hidden');
             DOM.userMenu.classList.remove('hidden');
             DOM.userAvatar.src = user.photoURL || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.uid}`;
             DOM.userName.textContent = user.displayName || "DevOps Muhandisi";
@@ -325,7 +330,7 @@
             renderCategoryCards(); // Progress barlari bilan qayta chizish
             checkForUnfinishedTest();
         } else {
-            DOM.googleLoginBtn.classList.remove('hidden');
+            DOM.telegramAuthBtn.classList.remove('hidden');
             DOM.userMenu.classList.add('hidden');
             state.userProgress = {};
             state.userHistory = [];
@@ -335,11 +340,10 @@
         }
     }
 
-    async function loginWithGoogle() {
+    async function loginWithTelegramWidget(user) {
         try {
-            const user = await window.DevOpsAuth.signInWithGoogle();
-            closeModal(DOM.authRequiredModal);
             if (user) {
+                closeModal(DOM.authModal);
                 await handleAuthState(user);
                 if (state.pendingStartCategory) {
                     const cat = state.pendingStartCategory;
@@ -349,9 +353,69 @@
             }
         } catch (err) {
             console.error("Login xatosi:", err);
-            alert("Google orqali kirishda xatolik yuz berdi. Iltimos qayta urinib ko'ring.");
+            showTelegramAuthMessage(err.message || 'Telegram orqali kirishda xatolik yuz berdi.', true);
         }
     }
+
+    function showTelegramAuthMessage(message, isError = false) {
+        DOM.telegramAuthAlert.textContent = message;
+        DOM.telegramAuthAlert.classList.toggle('hidden', !message);
+        DOM.telegramAuthAlert.classList.toggle('error', isError);
+    }
+
+    async function beginTelegramRegistration() {
+        const name = DOM.telegramName.value.trim();
+        if (!name) return showTelegramAuthMessage('Ismingizni kiriting.', true);
+        const popup = window.open('about:blank', '_blank');
+        DOM.telegramRegisterBtn.disabled = true;
+        DOM.telegramAuthStatus.textContent = 'Telegram botga o‘tish havolasi tayyorlanmoqda…';
+        try {
+            const request = await window.DevOpsAuth.startTelegramRegistration(name);
+            if (popup) {
+                popup.opener = null;
+                popup.location = request.link;
+                DOM.telegramBotLink.classList.add('hidden');
+            } else {
+                DOM.telegramBotLink.href = request.link;
+                DOM.telegramBotLink.classList.remove('hidden');
+            }
+            DOM.telegramAuthStatus.textContent = 'Telegram botda Start tugmasini bosing. Tasdiq kutilmoqda…';
+            const deadline = Math.min(request.expiresAt, Date.now() + 10 * 60 * 1000);
+            while (Date.now() < deadline) {
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const user = await window.DevOpsAuth.completeTelegramRegistration(request.nonce);
+                if (user && !user.pending) {
+                    DOM.telegramRegisterBtn.disabled = false;
+                    return loginWithTelegramWidget(user);
+                }
+            }
+            showTelegramAuthMessage('Tasdiqlash muddati tugadi. Qayta urinib ko‘ring.', true);
+            DOM.telegramAuthStatus.textContent = '';
+        } catch (error) {
+            showTelegramAuthMessage(error.message, true);
+        } finally { DOM.telegramRegisterBtn.disabled = false; }
+    }
+
+    async function initTelegramWidget() {
+        try {
+            const { botUsername } = await window.DevOpsAuth.getTelegramConfig();
+            const script = document.createElement('script');
+            script.async = true;
+            script.src = 'https://telegram.org/js/telegram-widget.js?22';
+            script.dataset.telegramLogin = botUsername;
+            script.dataset.size = 'large';
+            script.dataset.onauth = 'onTelegramAuth(user)';
+            script.dataset.requestAccess = 'write';
+            DOM.telegramLoginWidget.replaceChildren(script);
+            window.onTelegramAuth = async (data) => {
+                try { await loginWithTelegramWidget(await window.DevOpsAuth.loginWithTelegramWidget(data)); }
+                catch (error) { showTelegramAuthMessage(error.message, true); }
+            };
+        } catch (error) { showTelegramAuthMessage(error.message, true); }
+    }
+
+    window.addEventListener('telegram-auth-success', (event) => loginWithTelegramWidget(event.detail));
+    window.addEventListener('telegram-auth-error', (event) => showTelegramAuthMessage(event.detail, true));
 
     async function logout() {
         if (state.currentTest) {
@@ -431,7 +495,7 @@
     function handleCategorySelect(categoryId) {
         if (!state.currentUser) {
             state.pendingStartCategory = categoryId;
-            openModal(DOM.authRequiredModal);
+            openModal(DOM.authModal);
             return;
         }
 
@@ -1110,8 +1174,14 @@
         DOM.brandBtn.addEventListener('click', () => switchView('home'));
         DOM.themeToggleBtn.addEventListener('click', toggleTheme);
         DOM.historyNavBtn.addEventListener('click', openHistoryModal);
-        DOM.googleLoginBtn.addEventListener('click', loginWithGoogle);
-        DOM.modalGoogleLoginBtn.addEventListener('click', loginWithGoogle);
+        DOM.telegramAuthBtn.addEventListener('click', () => {
+            showTelegramAuthMessage('');
+            DOM.telegramAuthStatus.textContent = 'Ro‘yxatdan o‘tish uchun botda Start tugmasini bosing.';
+            openModal(DOM.authModal);
+            initTelegramWidget();
+        });
+        DOM.telegramRegisterBtn.addEventListener('click', beginTelegramRegistration);
+        DOM.closeAuthModalBtn.addEventListener('click', () => closeModal(DOM.authModal));
         DOM.logoutBtn.addEventListener('click', logout);
 
         // Header Resume tugmasi
@@ -1191,7 +1261,7 @@
         });
 
         // Auth modal yopish
-        DOM.closeAuthModalBtn.addEventListener('click', () => closeModal(DOM.authRequiredModal));
+        DOM.closeAuthModalBtn.addEventListener('click', () => closeModal(DOM.authModal));
     }
 
     function promptSubmitConfirmation(isEarlyFinish = false) {
