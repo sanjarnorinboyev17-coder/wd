@@ -467,22 +467,16 @@
         <div class="modal-dialog auth-dialog" style="max-width: 440px;">
             <div class="modal-header" style="padding: 16px 20px;">
                 <div class="auth-modal-header-info">
-                    <h3>Telegram orqali kirish</h3>
-                    <p class="modal-sub">Davom etish uchun Telegram hisobingizni tasdiqlang</p>
+                    <h3>Telegram orqali ro‘yxatdan o‘tish</h3>
+                    <p class="modal-sub">Ism, familiya va telefon raqamingiz botda olinadi</p>
                 </div>
                 <button class="modal-close-btn" id="closeAuthModalBtn"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body auth-modal-body" style="padding: 20px 24px;">
                 <div class="auth-alert hidden" id="telegramAuthAlert" role="status" aria-live="polite"></div>
-                <div class="form-group">
-                    <label class="form-label" for="telegramName">Ismingiz</label>
-                    <div class="input-with-icon"><i class="fa-solid fa-user input-icon"></i><input type="text" id="telegramName" class="form-input" placeholder="Ism familiya" maxlength="120" autocomplete="name"></div>
-                </div>
                 <button type="button" class="btn btn-primary w-100 btn-auth-submit" id="telegramRegisterBtn"><i class="fa-brands fa-telegram"></i> Bot orqali tasdiqlash</button>
                 <a class="btn btn-secondary w-100 hidden" id="telegramBotLink" target="_blank" rel="noopener noreferrer">Telegram botni ochish</a>
-                <div class="auth-divider"><span>yoki</span></div>
-                <div id="telegramLoginWidget" class="telegram-login-widget"></div>
-                <p class="auth-switch-text" id="telegramAuthStatus">Ro‘yxatdan o‘tish uchun botda Start tugmasini bosing.</p>
+                <p class="auth-switch-text" id="telegramAuthStatus">Botni ochib Start tugmasini bosing, so‘ng ko‘rsatmalarga amal qiling.</p>
             </div>
         </div>
     </div>

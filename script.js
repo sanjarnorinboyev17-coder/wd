@@ -251,10 +251,8 @@
 
         authModal: document.getElementById('authModal'),
         telegramRegisterBtn: document.getElementById('telegramRegisterBtn'),
-        telegramName: document.getElementById('telegramName'),
         telegramAuthAlert: document.getElementById('telegramAuthAlert'),
         telegramAuthStatus: document.getElementById('telegramAuthStatus'),
-        telegramLoginWidget: document.getElementById('telegramLoginWidget'),
         telegramBotLink: document.getElementById('telegramBotLink'),
         closeAuthModalBtn: document.getElementById('closeAuthModalBtn'),
 
@@ -364,13 +362,11 @@
     }
 
     async function beginTelegramRegistration() {
-        const name = DOM.telegramName.value.trim();
-        if (!name) return showTelegramAuthMessage('Ismingizni kiriting.', true);
         const popup = window.open('about:blank', '_blank');
         DOM.telegramRegisterBtn.disabled = true;
         DOM.telegramAuthStatus.textContent = 'Telegram botga o‘tish havolasi tayyorlanmoqda…';
         try {
-            const request = await window.DevOpsAuth.startTelegramRegistration(name);
+            const request = await window.DevOpsAuth.startTelegramRegistration();
             if (popup) {
                 popup.opener = null;
                 popup.location = request.link;
@@ -395,27 +391,6 @@
             showTelegramAuthMessage(error.message, true);
         } finally { DOM.telegramRegisterBtn.disabled = false; }
     }
-
-    async function initTelegramWidget() {
-        try {
-            const { botUsername } = await window.DevOpsAuth.getTelegramConfig();
-            const script = document.createElement('script');
-            script.async = true;
-            script.src = 'https://telegram.org/js/telegram-widget.js?22';
-            script.dataset.telegramLogin = botUsername;
-            script.dataset.size = 'large';
-            script.dataset.onauth = 'onTelegramAuth(user)';
-            script.dataset.requestAccess = 'write';
-            DOM.telegramLoginWidget.replaceChildren(script);
-            window.onTelegramAuth = async (data) => {
-                try { await loginWithTelegramWidget(await window.DevOpsAuth.loginWithTelegramWidget(data)); }
-                catch (error) { showTelegramAuthMessage(error.message, true); }
-            };
-        } catch (error) { showTelegramAuthMessage(error.message, true); }
-    }
-
-    window.addEventListener('telegram-auth-success', (event) => loginWithTelegramWidget(event.detail));
-    window.addEventListener('telegram-auth-error', (event) => showTelegramAuthMessage(event.detail, true));
 
     async function logout() {
         if (state.currentTest) {
@@ -1178,7 +1153,6 @@
             showTelegramAuthMessage('');
             DOM.telegramAuthStatus.textContent = 'Ro‘yxatdan o‘tish uchun botda Start tugmasini bosing.';
             openModal(DOM.authModal);
-            initTelegramWidget();
         });
         DOM.telegramRegisterBtn.addEventListener('click', beginTelegramRegistration);
         DOM.closeAuthModalBtn.addEventListener('click', () => closeModal(DOM.authModal));

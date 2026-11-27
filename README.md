@@ -30,9 +30,9 @@ Vanilla HTML/CSS/JavaScript interfeys, Express API va PostgreSQL bazasidan ibora
 
 6. Sayt `http://localhost:8002` da ochiladi. `https://SIZNING-DOMEN/api/health` javobi `{"ok":true}` bo‘lishi kerak.
 
-Telegram bot orqali ro‘yxatdan o‘tishda foydalanuvchi ismini kiritadi, botga o‘tib **Start** bosadi, server Telegram update’ni tasdiqlaydi va brauzerga qisqa muddatli tasdiqdan keyin JWT beradi. Mavjud foydalanuvchi Telegram Login Widget orqali qayta kirishi mumkin. Botning webhook’i ommaviy HTTPS manzilga yetib borishi shart.
+Saytda **Bot orqali tasdiqlash** tugmasini bosgach, foydalanuvchi botga yo‘naltiriladi. `/start` dan keyin bot ism, familiya, so‘ng maxsus **📱 Telefon raqamimni yuborish** tugmasini ko‘rsatadi (`request_contact: true`). Bot faqat `contact.user_id` Telegram jo‘natuvchisi bilan mos bo‘lgandagina kontaktni qabul qiladi. Server ma’lumotlarni PostgreSQL’da saqlaydi; browser nonce’ni poll qilib, qisqa muddatli JWT oladi. Mavjud foydalanuvchi qayta ro‘yxatdan o‘tmaydi, shu Telegram ID bilan hisobiga kiradi. Botning webhook’i ommaviy HTTPS manzilga yetib borishi shart.
 
-Telegram Login Widget ishlashi uchun `@BotFather` dagi `/setdomain` buyrug‘i bilan sayt domenini botga bog‘lang. Domen HTTPS bo‘lishi kerak.
+Mavjud foydalanuvchilar Telegram ID orqali qayta kirishi mumkin. Domen HTTPS bo‘lishi kerak.
 
 ## Server/client chegarasi
 
@@ -62,7 +62,7 @@ python3 validator.py
 
 ## Хожим өөрчлөх цэгүүд
 
-- Telegram auth, backend endpoint болон rate limiting: `backend/server.js`
+- Telegram auth, bot state болон rate limiting: `backend/server.js`
 - PostgreSQL хүснэгт/migration: `backend/init.sql`
 - Frontend session болон API холбоос: `firebase-config.js`
 - Telegram auth цонх: `index.html`; үйл явдлын холбоос: `script.js`

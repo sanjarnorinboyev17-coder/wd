@@ -12,6 +12,9 @@ CREATE TABLE IF NOT EXISTS users (
 -- allowing Telegram-authenticated users to be added after applying this migration.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_id TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_username TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number TEXT;
 ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
 ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS users_telegram_id_unique ON users(telegram_id);
@@ -19,6 +22,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS users_telegram_id_unique ON users(telegram_id)
 CREATE TABLE IF NOT EXISTS telegram_logins (
   nonce TEXT PRIMARY KEY,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS telegram_registration_states (
+  nonce TEXT PRIMARY KEY,
+  telegram_id TEXT UNIQUE,
+  first_name TEXT,
+  last_name TEXT,
   expires_at TIMESTAMPTZ NOT NULL
 );
 

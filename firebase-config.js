@@ -22,7 +22,7 @@
 
     window.DevOpsAuth = {
         async getTelegramConfig() { return api('/auth/telegram/config'); },
-        async startTelegramRegistration(name) { return api('/auth/telegram/start', { method: 'POST', body: JSON.stringify({ name }) }); },
+        async startTelegramRegistration() { return api('/auth/telegram/start', { method: 'POST', body: JSON.stringify({}) }); },
         async completeTelegramRegistration(nonce) {
             const result = await api('/auth/telegram/complete', { method: 'POST', body: JSON.stringify({ nonce }) });
             if (result.pending) return result;

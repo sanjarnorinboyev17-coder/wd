@@ -20,6 +20,7 @@ const pool = new Pool({
 });
 const pending = new Map();
 const registrationLimits = new Map();
+const registrationLocks = new Set();
 const makeToken = (user) => jwt.sign({ id: user.id, telegramId: user.telegram_id }, JWT_SECRET, { expiresIn: '7d' });
 
 function auth(req, res, next) {
@@ -69,11 +70,9 @@ app.post('/api/auth/telegram/start', async (req, res) => {
   limit.count += 1;
   registrationLimits.set(ip, limit);
   for (const [nonce, request] of pending) if (request.expiresAt <= now) pending.delete(nonce);
-  const name = String(req.body.name || '').trim().slice(0, 120);
-  if (!name) return res.status(400).json({ error: 'Ismingizni kiriting' });
   const nonce = crypto.randomBytes(24).toString('hex');
   const expiresAt = Date.now() + 10 * 60 * 1000;
-  pending.set(nonce, { name, expiresAt });
+  pending.set(nonce, { expiresAt });
   const link = `https://t.me/${BOT_USERNAME}?start=${nonce}`;
   res.json({ nonce, link, expiresAt });
 });
@@ -85,24 +84,65 @@ app.post('/api/telegram/webhook', async (req, res) => {
   res.sendStatus(200);
   try {
     const message = req.body && req.body.message;
-    const match = message && typeof message.text === 'string' && message.text.match(/^\/start\s+([a-f0-9]{48})$/);
-    if (!match || !message.chat || !message.from || message.chat.type !== 'private' || String(message.chat.id) !== String(message.from.id)) return;
-    const nonce = match[1];
-    const request = pending.get(nonce);
-    if (!request || request.expiresAt < Date.now()) {
-      pending.delete(nonce);
-      await telegram('sendMessage', { chat_id: message.chat.id, text: 'So‘rov muddati tugadi. Saytga qaytib, qayta urinib ko‘ring.' });
+    if (!message || !message.chat || !message.from || message.chat.type !== 'private' || String(message.chat.id) !== String(message.from.id)) return;
+    const fromId = String(message.from.id);
+    if (typeof message.text === 'string' && /^\/start(?:\s|$)/.test(message.text)) {
+      const match = message.text.match(/^\/start\s+([a-f0-9]{48})$/);
+      const nonce = match && match[1];
+      const request = nonce && pending.get(nonce);
+      if (request && request.expiresAt > Date.now()) {
+        const existing = await pool.query('SELECT id FROM users WHERE telegram_id=$1', [fromId]);
+        if (existing.rowCount) {
+          await pool.query('INSERT INTO telegram_logins (nonce,user_id,expires_at) VALUES ($1,$2,now()+interval \'5 minutes\') ON CONFLICT (nonce) DO UPDATE SET user_id=EXCLUDED.user_id,expires_at=EXCLUDED.expires_at', [nonce, existing.rows[0].id]);
+          await telegram('sendMessage', { chat_id: message.chat.id, text: 'Siz avval ro‘yxatdan o‘tgansiz. Saytga qaytishingiz mumkin.' });
+        } else {
+          await pool.query('INSERT INTO telegram_registration_states(nonce,telegram_id,expires_at) VALUES($1,$2,to_timestamp($3/1000.0)) ON CONFLICT(nonce) DO UPDATE SET telegram_id=EXCLUDED.telegram_id,expires_at=EXCLUDED.expires_at', [nonce, fromId, request.expiresAt]);
+          await telegram('sendMessage', { chat_id: message.chat.id, text: 'Assalomu alaykum! Ro‘yxatdan o‘tish uchun ismingizni yuboring.' });
+        }
+        return;
+      }
+      await telegram('sendMessage', { chat_id: message.chat.id, text: 'Assalomu alaykum! Ro‘yxatdan o‘tishni saytdan boshlang.' });
       return;
     }
-    const user = await pool.query(
-      `INSERT INTO users (name, telegram_id, telegram_username) VALUES ($1,$2,$3)
-       ON CONFLICT (telegram_id) DO UPDATE SET name = EXCLUDED.name, telegram_username = EXCLUDED.telegram_username
-       RETURNING id,name,telegram_id,telegram_username`,
-      [request.name, String(message.from.id), message.from.username || null]);
-    const profile = user.rows[0];
-    pending.delete(nonce);
-    await pool.query('INSERT INTO telegram_logins (nonce, user_id, expires_at) VALUES ($1,$2,now() + interval \'5 minutes\') ON CONFLICT (nonce) DO UPDATE SET user_id=EXCLUDED.user_id, expires_at=EXCLUDED.expires_at', [nonce, profile.id]);
-    await telegram('sendMessage', { chat_id: message.chat.id, text: 'Telegram hisobingiz tasdiqlandi. Saytga qaytib davom etishingiz mumkin.' });
+    const stateResult = await pool.query('SELECT * FROM telegram_registration_states WHERE telegram_id=$1 AND expires_at>now()', [fromId]);
+    const registration = stateResult.rows[0];
+    if (!registration) return;
+    if (registrationLocks.has(registration.nonce)) return;
+    registrationLocks.add(registration.nonce);
+    try {
+    if (!registration.first_name) {
+      const firstName = typeof message.text === 'string' ? message.text.trim().slice(0, 80) : '';
+      if (!firstName || firstName.startsWith('/')) return telegram('sendMessage', { chat_id: message.chat.id, text: 'Iltimos, ismingizni matn ko‘rinishida yuboring.' });
+      await pool.query('UPDATE telegram_registration_states SET first_name=$1 WHERE nonce=$2', [firstName, registration.nonce]);
+      return telegram('sendMessage', { chat_id: message.chat.id, text: 'Rahmat! Endi familiyangizni yuboring.' });
+    }
+    if (!registration.last_name) {
+      const lastName = typeof message.text === 'string' ? message.text.trim().slice(0, 80) : '';
+      if (!lastName || lastName.startsWith('/')) return telegram('sendMessage', { chat_id: message.chat.id, text: 'Iltimos, familiyangizni matn ko‘rinishida yuboring.' });
+      await pool.query('UPDATE telegram_registration_states SET last_name=$1 WHERE nonce=$2', [lastName, registration.nonce]);
+      return telegram('sendMessage', { chat_id: message.chat.id, text: 'Endi telefon raqamingizni tugma orqali yuboring.', reply_markup: { keyboard: [[{ text: '📱 Telefon raqamimni yuborish', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
+    }
+    const contact = message.contact;
+    if (!contact || !contact.user_id || String(contact.user_id) !== fromId || !contact.phone_number) {
+      return telegram('sendMessage', { chat_id: message.chat.id, text: 'Faqat o‘zingizning telefon raqamingizni maxsus tugma orqali yuboring.', reply_markup: { keyboard: [[{ text: '📱 Telefon raqamimni yuborish', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true } });
+    }
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const current = await client.query('SELECT * FROM telegram_registration_states WHERE nonce=$1 AND telegram_id=$2 AND expires_at>now() FOR UPDATE', [registration.nonce, fromId]);
+      if (!current.rowCount || !current.rows[0].first_name || !current.rows[0].last_name) { await client.query('ROLLBACK'); return; }
+      const row = current.rows[0];
+      const name = `${row.first_name} ${row.last_name}`;
+      const inserted = await client.query('INSERT INTO users (name,first_name,last_name,phone_number,telegram_id,telegram_username) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (telegram_id) DO NOTHING RETURNING id', [name,row.first_name,row.last_name,contact.phone_number,fromId,message.from.username||null]);
+      let userId = inserted.rows[0] && inserted.rows[0].id;
+      if (!userId) { const existing=await client.query('SELECT id FROM users WHERE telegram_id=$1',[fromId]); userId=existing.rows[0].id; }
+      await client.query('INSERT INTO telegram_logins(nonce,user_id,expires_at) VALUES($1,$2,now()+interval \'5 minutes\') ON CONFLICT(nonce) DO UPDATE SET user_id=EXCLUDED.user_id,expires_at=EXCLUDED.expires_at',[row.nonce,userId]);
+      await client.query('DELETE FROM telegram_registration_states WHERE telegram_id=$1',[fromId]);
+      await client.query('COMMIT');
+    } catch (error) { await client.query('ROLLBACK'); throw error; }
+    finally { client.release(); }
+    await telegram('sendMessage', { chat_id: message.chat.id, text: 'Muvaffaqiyatli ro‘yxatdan o‘tdingiz! Saytga qayting, hisobingizga kiritilyapsiz.', reply_markup: { remove_keyboard: true } });
+    } finally { registrationLocks.delete(registration.nonce); }
   } catch (error) { console.error('Telegram webhook error:', error); }
 });
 
@@ -122,12 +162,9 @@ app.post('/api/auth/telegram/complete', async (req, res) => {
 app.post('/api/auth/telegram/widget', async (req, res) => {
   if (!validTelegramLogin(req.body)) return res.status(401).json({ error: 'Telegram tasdiqlashi yaroqsiz yoki muddati o‘tgan' });
   try {
-    const { id, username, first_name: firstName = '', last_name: lastName = '' } = req.body;
-    const name = `${firstName} ${lastName}`.trim() || username || 'Telegram foydalanuvchi';
-    const result = await pool.query(
-      `INSERT INTO users (name, telegram_id, telegram_username) VALUES ($1,$2,$3)
-       ON CONFLICT (telegram_id) DO UPDATE SET name=EXCLUDED.name, telegram_username=EXCLUDED.telegram_username
-       RETURNING id,name,telegram_id,telegram_username`, [name, String(id), username || null]);
+    const { id } = req.body;
+    const result = await pool.query('SELECT id,name,telegram_id,telegram_username FROM users WHERE telegram_id=$1', [String(id)]);
+    if (!result.rowCount) return res.status(403).json({ error: 'Avval Telegram bot orqali ro‘yxatdan o‘ting' });
     const user = result.rows[0];
     res.json({ token: makeToken(user), user: { id: user.id, uid: `tg_${user.telegram_id}`, displayName: user.name, email: user.telegram_username ? `@${user.telegram_username}` : 'Telegram foydalanuvchi', photoURL: null } });
   } catch (error) { console.error(error); res.status(500).json({ error: 'Telegram orqali kirishda xatolik' }); }
